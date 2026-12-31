@@ -56,6 +56,7 @@ data_object = {"sync": "true", "diff": 0}
 
 
 # mock helpers
+# pylint: disable-next=too-many-arguments
 def mock_healthcheck(fail=False, fail_how='error', session_type=None, widths=None, config=None,
                      version='1.0.0'):
     health_body = { "success": True }
