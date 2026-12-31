@@ -96,8 +96,10 @@ def is_percy_enabled():
                   'https://www.browserstack.com/docs/percy/migration/migrate-to-cli')
             return False
 
-        if version.split('.')[0] != '1':
-            print(f'{LABEL} Unsupported Percy CLI version, {version}')
+        if version.split('.')[0] not in ('1', '2'):
+            print(f'{LABEL} Unsupported Percy CLI version, {version}. '
+                  'This SDK supports Percy CLI 1.x and 2.x. '
+                  'Update the Percy SDK or CLI. Snapshots are disabled.')
             return False
 
         return {

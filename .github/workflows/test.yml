@@ -40,7 +40,7 @@ jobs:
           restore-keys: v1/${{ runner.os }}/pypi-${matrix.python}/
       - uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
         with:
-          node-version: 16
+          node-version: 24.24.0
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
         run: echo "::set-output name=dir::$(yarn cache dir)"
