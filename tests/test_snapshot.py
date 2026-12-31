@@ -56,16 +56,18 @@ data_object = {"sync": "true", "diff": 0}
 
 
 # mock helpers
-def mock_healthcheck(fail=False, fail_how='error', session_type=None, widths=None, config=None):
+# pylint: disable-next=too-many-arguments
+def mock_healthcheck(fail=False, fail_how='error', session_type=None, widths=None, config=None,
+                     version='1.0.0'):
     health_body = { "success": True }
-    health_headers = { 'X-Percy-Core-Version': '1.0.0' }
+    health_headers = { 'X-Percy-Core-Version': version }
     health_status = 200
 
     if fail and fail_how == 'error':
         health_body = { "success": False, "error": "test" }
         health_status = 500
     elif fail and fail_how == 'wrong-version':
-        health_headers = { 'X-Percy-Core-Version': '2.0.0' }
+        health_headers = { 'X-Percy-Core-Version': '3.0.0' }
     elif fail and fail_how == 'no-version':
         health_headers = {}
 
@@ -174,7 +176,10 @@ class TestPercySnapshot(unittest.TestCase):
             percy_snapshot(self.driver, 'Snapshot 1')
             percy_snapshot(self.driver, 'Snapshot 2')
 
-            mock_print.assert_called_with(f'{LABEL} Unsupported Percy CLI version, 2.0.0')
+            mock_print.assert_called_with(
+                f'{LABEL} Unsupported Percy CLI version, 3.0.0. '
+                'This SDK supports Percy CLI 1.x and 2.x. '
+                'Update the Percy SDK or CLI. Snapshots are disabled.')
 
         self.assertEqual(httpretty.last_request().path, '/percy/healthcheck')
 
@@ -191,6 +196,30 @@ class TestPercySnapshot(unittest.TestCase):
                 'https://www.browserstack.com/docs/percy/migration/migrate-to-cli')
 
         self.assertEqual(httpretty.last_request().path, '/percy/healthcheck')
+
+    def test_supported_cli_versions(self):
+        for version in ['1.33.2', '2.0.0', '2.0.0-beta.1']:
+            with self.subTest(version=version):
+                local.is_percy_enabled.cache_clear()
+                mock_healthcheck(version=version)
+                self.assertTrue(local.is_percy_enabled())
+
+    def test_unsupported_cli_versions(self):
+        for version in ['0.42.0', '3.0.0', '10.0.0', '20.0.0', 'unknown']:
+            with self.subTest(version=version), patch('builtins.print') as mock_print:
+                local.is_percy_enabled.cache_clear()
+                mock_healthcheck(version=version)
+                self.assertFalse(local.is_percy_enabled())
+                self.assertIn(f'Unsupported Percy CLI version, {version}. ',
+                              mock_print.call_args[0][0])
+
+    def test_posts_snapshots_when_the_cli_reports_version_2(self):
+        mock_healthcheck(version='2.0.0')
+        mock_snapshot()
+
+        percy_snapshot(self.driver, 'Snapshot 1')
+
+        self.assertEqual(httpretty.last_request().path, '/percy/snapshot')
 
     def test_posts_snapshots_to_the_local_percy_server(self):
         mock_healthcheck()
@@ -688,7 +717,10 @@ class TestPercyScreenshot(unittest.TestCase):
             percy_screenshot(self.driver, 'Snapshot 1')
             percy_screenshot(self.driver, 'Snapshot 2')
 
-            mock_print.assert_called_with(f'{LABEL} Unsupported Percy CLI version, 2.0.0')
+            mock_print.assert_called_with(
+                f'{LABEL} Unsupported Percy CLI version, 3.0.0. '
+                'This SDK supports Percy CLI 1.x and 2.x. '
+                'Update the Percy SDK or CLI. Snapshots are disabled.')
 
         self.assertEqual(httpretty.last_request().path, '/percy/healthcheck')
 
